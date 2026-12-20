@@ -1,0 +1,36 @@
+# Screen & Steps with PostgreSQL.
+# Dokploy: create a Compose service from this file, set POSTGRES_PASSWORD in its
+# environment, and add the domain screenandsteps.bene.dev → service "server", port 3000.
+
+services:
+  server:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      DATABASE_URL: postgres://screenandsteps:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/screenandsteps
+      PUBLIC_URL: ${PUBLIC_URL:-https://screenandsteps.bene.dev}
+      APP_STORE_URL: ${APP_STORE_URL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: screenandsteps
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: screenandsteps
+    volumes:
+      # Postgres 18 images keep their data under /var/lib/postgresql/<version>.
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U screenandsteps -d screenandsteps"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres:

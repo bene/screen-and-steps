@@ -1,0 +1,9 @@
+{
+  "extends": "nitro/tsconfig",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test", "nitro.config.ts"]
+}

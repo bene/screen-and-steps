@@ -1,0 +1,26 @@
+{
+  "name": "@screen-and-steps/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "nitro dev",
+    "build": "nitro build",
+    "start": "node .output/server/index.mjs",
+    "test": "node --test --experimental-test-isolation=none test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "jose": "^6.3.1",
+    "nitro": "^3.0.261103-rc",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite-socket": "^0.3.4",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "rolldown": "^1.5.1",
+    "typescript": "~7.0.2"
+  }
+}

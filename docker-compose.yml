@@ -1,0 +1,20 @@
+# Screen & Steps with PGlite: one container, data in a volume.
+# Dokploy: create a Compose service from this file and add the domain
+# screenandsteps.bene.dev → service "server", port 3000.
+#
+# For PostgreSQL use docker-compose.postgres.yml instead.
+
+services:
+  server:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-https://screenandsteps.bene.dev}
+      APP_STORE_URL: ${APP_STORE_URL:-}
+    volumes:
+      - pglite:/data
+
+volumes:
+  pglite:

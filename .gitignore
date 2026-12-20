@@ -1,0 +1,27 @@
+# Dependencies and builds
+node_modules
+.output
+dist
+
+# Local data (PGlite) and secrets
+.data
+.env
+.env.*
+*.local
+
+# Logs
+logs
+*.log
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcuserstate
+build/
+
+# Editors and macOS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?

@@ -1,0 +1,19 @@
+{
+  "name": "screen-and-steps",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": ["packages/server"],
+  "scripts": {
+    "dev": "deno task --filter @screen-and-steps/server dev",
+    "build": "deno task --filter @screen-and-steps/server build",
+    "start": "deno task --filter @screen-and-steps/server start",
+    "test": "deno task --filter @screen-and-steps/server test",
+    "lint": "oxlint packages/server",
+    "typecheck": "deno task --filter @screen-and-steps/server typecheck"
+  },
+  "devDependencies": {
+    "oxlint": "^1.93.0",
+    "typescript": "~7.0.2"
+  }
+}
