@@ -138,6 +138,24 @@ final class AppModel {
         }
     }
 
+    /// Emails a sign-in code; returns the address as the server will use it.
+    func sendEmailCode(to email: String) async throws -> String {
+        if isDemo {
+            try await Task.sleep(for: .milliseconds(600))
+            return email.trimmingCharacters(in: .whitespaces).lowercased()
+        }
+        return try await APIClient().sendEmailCode(to: email)
+    }
+
+    func signInWithEmail(_ email: String, code: String) async throws {
+        if isDemo {
+            try await Task.sleep(for: .milliseconds(600))
+            withAnimation(.snappy) { onboardingStep = .profile }
+            return
+        }
+        await didSignIn(try await APIClient().signInWithEmail(email, code: code))
+    }
+
     /// Debug builds against a server with ALLOW_DEV_LOGIN=true.
     func developerSignIn() async {
         do {
@@ -153,7 +171,8 @@ final class AppModel {
         save(profile: response.profile)
         // Returning on a new phone: the profile exists already, so go straight to permissions.
         withAnimation(.snappy) { onboardingStep = response.isNew ? .profile : .health }
-        await refresh()
+        // The first sync runs on its own; the next step needn't wait for it.
+        Task { await refresh() }
     }
 
     // MARK: - Onboarding
@@ -382,7 +401,7 @@ enum DebugLaunch {
 
     static var devToken: String? { value("-devToken") }
 
-    /// `-sheet settings|rules|add|person`
+    /// `-sheet settings|rules|add|person|email|emailCode`
     static var sheet: String? { value("-sheet") }
 
     /// `-scrolled`: screens open scrolled to the bottom, for screenshots.

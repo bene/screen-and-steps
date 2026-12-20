@@ -71,6 +71,19 @@ nonisolated struct APIClient: Sendable {
                                                              timezone: TimeZone.current.identifier))
     }
 
+    /// Emails a sign-in code. Answers with the address as the server spells it.
+    func sendEmailCode(to email: String) async throws -> String {
+        struct Body: Encodable { var email: String }
+        struct Response: Decodable { var email: String }
+        return try await (send("POST", "api/auth/email/start", Body(email: email)) as Response).email
+    }
+
+    func signInWithEmail(_ email: String, code: String) async throws -> AuthResponse {
+        struct Body: Encodable { var email, code, timezone: String }
+        return try await send("POST", "api/auth/email/verify",
+                              Body(email: email, code: code, timezone: TimeZone.current.identifier))
+    }
+
     func devSignIn(name: String) async throws -> AuthResponse {
         struct Body: Encodable { var name, timezone: String }
         return try await send("POST", "api/auth/dev", Body(name: name, timezone: TimeZone.current.identifier))

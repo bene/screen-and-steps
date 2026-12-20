@@ -119,6 +119,7 @@ struct WelcomeStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var colorScheme
     @State private var signingIn = false
+    @State private var showEmail = false
 
     var body: some View {
         OnboardingPage(step: .welcome, title: "Less screen.\nMore steps.",
@@ -143,6 +144,13 @@ struct WelcomeStep: View {
             .overlay {
                 if signingIn { ProgressView().tint(colorScheme == .dark ? .black : .white) }
             }
+            Button {
+                showEmail = true
+            } label: {
+                Label("Continue with email", systemImage: "envelope.fill")
+            }
+            .buttonStyle(.sunken)
+            .disabled(signingIn)
             #if DEBUG
             QuietButton("Developer sign-in") {
                 Task { await model.developerSignIn() }
@@ -153,6 +161,13 @@ struct WelcomeStep: View {
                 .foregroundStyle(Theme.inkFaint)
                 .multilineTextAlignment(.center)
                 .padding(.top, 4)
+        }
+        .sheet(isPresented: $showEmail) { EmailSignInSheet() }
+        .task {
+            // `-sheet email` or `emailCode`, once the page has slid in.
+            guard DebugLaunch.sheet?.hasPrefix("email") == true else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            showEmail = true
         }
     }
 }

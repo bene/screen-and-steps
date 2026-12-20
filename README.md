@@ -34,7 +34,7 @@ Nitro v3 on Node 22+, managed with Deno (`deno.lock`).
 ```sh
 deno install
 ALLOW_DEV_LOGIN=true deno task dev   # http://localhost:3000, PGlite in packages/server/.data
-deno task test                       # node --test: scoring, boards, crowns, both databases, Apple and Google sign-in
+deno task test                       # node --test: scoring, boards, crowns, both databases, Apple, Google and email sign-in
 deno task typecheck
 deno task lint
 deno task build                      # packages/server/.output, self-contained
@@ -65,7 +65,9 @@ Both use the same SQL and migrations (applied at startup, under an advisory lock
 | `GOOGLE_CLIENT_IDS` | unset | The *Web application* OAuth client ID(s) whose Google ID tokens are accepted, comma-separated. Unset turns Sign in with Google off. |
 | `ANDROID_PACKAGE` | `dev.bene.screenandsteps` | For App Links (`/.well-known/assetlinks.json`). |
 | `ANDROID_CERT_SHA256` | unset | SHA-256 fingerprints (`AB:CD:…`) of the certificates the Android app is signed with, comma-separated. Unset, invite links open the browser page instead of the app. |
-| `ALLOW_DEV_LOGIN` | `false` | `true` enables `POST /api/auth/dev` (accounts without Apple or Google). **Never in production.** |
+| `SMTP_URL` | unset | Where sign-in codes are emailed from, as a URL: `smtps://user:password@host:465`, or `smtp://…:587` for STARTTLS. URL-encode the password if it has `@`, `:` or `/` in it. Unset turns email sign-in off. |
+| `MAIL_FROM` | `Screen & Steps <signin@screenandsteps.bene.dev>` | The sender, on a domain your SMTP provider may send for. |
+| `ALLOW_DEV_LOGIN` | `false` | `true` enables `POST /api/auth/dev` (accounts without Apple, Google or email), and without `SMTP_URL` writes email codes to the log. **Never in production.** |
 
 ### API
 
@@ -75,6 +77,8 @@ All routes except auth take `Authorization: Bearer <token>`. Errors are JSON wit
 |---|---|
 | `POST /api/auth/apple` | `{identityToken, nonce, name?, timezone?}` → `{token, profile, isNew}` |
 | `POST /api/auth/google` | `{idToken, nonce, name?, timezone?}` → the same |
+| `POST /api/auth/email/start` | `{email}` → `{email}`: emails a 6-digit code |
+| `POST /api/auth/email/verify` | `{email, code, name?, timezone?}` → `{token, profile, isNew}` |
 | `POST /api/auth/logout` | |
 | `GET / PATCH / DELETE /api/me` | Profile (name, emoji avatar, color); delete removes everything |
 | `POST /api/me/code` | New friend code |
@@ -85,6 +89,17 @@ All routes except auth take `Authorization: Bearer <token>`. Errors are JSON wit
 | `DELETE /api/friends/:id` | |
 | `GET /add/:code` | Invite page (opens the app, or the App Store or Google Play) |
 | `GET /api/health` | For health checks |
+
+### Sign in with email
+
+The apps ask for an address, the server emails a 6-digit code, and typing it in signs in, creating the account the first time. There's no password. Because the address is the account, one account works on both iPhone and Android.
+
+- A code works once, for 10 minutes. Five wrong tries use it up. Only a hash of it is stored.
+- Asking again within 30 seconds sends nothing new (the first code still works). Each address can ask 5 times an hour, and each IP address 10 times in 10 minutes.
+- The answer is the same whether or not the address has an account.
+- Addresses are trimmed and lowercased. Apple, Google and email accounts are separate, even with the same address.
+
+Any SMTP provider works, for example Resend (`smtps://resend:<API key>@smtp.resend.com:465`) or Postmark (`smtp://<server token>:<server token>@smtp.postmarkapp.com:587`). Set up the sending domain with the provider (SPF and DKIM) so codes don't land in spam. The provider must be allowed to send from `MAIL_FROM`.
 
 ## Deploying on Dokploy
 
@@ -102,6 +117,8 @@ The [Dockerfile](Dockerfile) installs with Deno, builds with Nitro, and runs the
 [docker-compose.yml](docker-compose.yml) is the same thing with PGlite.
 
 Run only one instance with PGlite: it is a single-process database.
+
+Set `SMTP_URL` and `MAIL_FROM` for email sign-in, and the Google settings for Android, in the service's environment. The compose files pass them through.
 
 ## iOS app
 
@@ -145,6 +162,7 @@ Set these in the scheme (*Run → Arguments*) in debug builds:
 | `-tab board` / `friends` | Open on a tab |
 | `-onboarding welcome` / `profile` / `health` / `screenTime` / `friends` | Show an onboarding step (with `-demo`) |
 | `-sheet settings` / `rules` / `add` / `person` | Open a sheet (with `-demo`) |
+| `-sheet email` / `emailCode` | The email sign-in sheet, at either step (with `-demo -onboarding welcome`) |
 | `-scrolled` | Open scrolled to the bottom |
 | `-apiBaseURL http://localhost:3000` | Use a local server (widgets and monitor follow) |
 | `-devToken <token>` | Sign in with a token from `POST /api/auth/dev` |
@@ -158,6 +176,8 @@ curl -s -XPOST localhost:3000/api/auth/dev -H 'content-type: application/json' -
 ```
 
 Then run the app with `-apiBaseURL http://localhost:3000 -devToken <token>`. The simulator has no Screen Time, and no steps until you add some in the Health app.
+
+To try email sign-in locally, run the app with only `-apiBaseURL`. Without `SMTP_URL`, the dev server prints each code to its log.
 
 ## Android app
 
@@ -179,7 +199,7 @@ It targets Android 17 (API 37) and runs on Android 10 and later. Compose 1.13 bu
 
 Library versions are pinned to what Kotlin 2.2 (the version AGP 9.5 ships) can read; [libs.versions.toml](packages/android/gradle/libs.versions.toml) says which ones and why. Release builds run R8 over the app and its libraries. Anything a library creates from a class name needs a rule in [rules.keep](packages/android/app/src/main/keepRules/rules.keep); so far that's only the widgets' tap action. The launcher icon is drawn by `python3 scripts/launcher-icon.py` (from `packages/android`).
 
-Accounts are per sign-in method: someone who signs in with Apple on an iPhone and with Google on Android gets two accounts. Friends work across both platforms.
+Accounts are per sign-in method: someone who signs in with Apple on an iPhone and with Google on Android gets two accounts. Signing in with email on both gives one account. Friends work across both platforms either way.
 
 ### Google setup
 
@@ -219,6 +239,7 @@ adb shell am start -S -W -f 0x10008000 -n dev.bene.screenandsteps/.MainActivity 
 | `--es tab board` / `friends` | Open on a tab |
 | `--es onboarding welcome` / `profile` / `health` / `screentime` / `friends` | Show an onboarding step (with `demo`) |
 | `--es sheet settings` / `rules` / `add` / `apps` / `person` | Open a sheet (with `demo`) |
+| `--es sheet email` / `emailCode` | The email sign-in sheet, at either step (with `demo` and `--es onboarding welcome`) |
 | `--es apiBaseURL http://localhost:3000` | Use a local server (widgets and the worker follow) |
 | `--es devToken <token>` | Sign in with a token from `POST /api/auth/dev` |
 

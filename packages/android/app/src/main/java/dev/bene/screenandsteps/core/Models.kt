@@ -161,6 +161,9 @@ fun List<DayStat>.weekTotals(): Totals {
 data class AuthResponse(val token: String, val profile: Profile, val isNew: Boolean)
 
 @Serializable
+data class EmailCodeResponse(val email: String)
+
+@Serializable
 data class ProfileResponse(val profile: Profile)
 
 @Serializable

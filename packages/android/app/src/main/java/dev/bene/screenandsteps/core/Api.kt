@@ -51,6 +51,17 @@ class ApiClient(
             put("timezone", timezone)
         })
 
+    /** Emails a sign-in code. Answers with the address as the server spells it. */
+    suspend fun sendEmailCode(email: String): String =
+        send<EmailCodeResponse>("POST", "api/auth/email/start", buildJsonObject { put("email", email) }).email
+
+    suspend fun signInWithEmail(email: String, code: String): AuthResponse =
+        send("POST", "api/auth/email/verify", buildJsonObject {
+            put("email", email)
+            put("code", code)
+            put("timezone", timezone)
+        })
+
     suspend fun devSignIn(name: String): AuthResponse =
         send("POST", "api/auth/dev", buildJsonObject {
             put("name", name)

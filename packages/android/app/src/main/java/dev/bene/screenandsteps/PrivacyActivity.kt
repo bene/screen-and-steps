@@ -38,7 +38,7 @@ class PrivacyActivity : ComponentActivity() {
                     Text("Your data", style = Type.largeTitle, color = c.ink)
                     Paragraph("Screen & Steps reads your daily step count from Health Connect, for the last 7 days. It reads no other health data.")
                     Paragraph("With usage access, it adds up how many minutes you spent in apps today. Which apps you use stays on this phone; only the total leaves it.")
-                    Paragraph("The server stores your name, avatar, friend code, friends and one line per day: steps, screen minutes and points. Your friends see those totals and nothing else.")
+                    Paragraph("The server stores your name, avatar, friend code, friends and one line per day: steps, screen minutes and points. Your friends see those totals and nothing else. If you sign in with email, the server also keeps your address, only to sign you in.")
                     Paragraph("Delete your account in Settings and all of it is gone from the server for good.")
                     PlateButton("Done", ::finish, Modifier.padding(top = 8.dp))
                 }

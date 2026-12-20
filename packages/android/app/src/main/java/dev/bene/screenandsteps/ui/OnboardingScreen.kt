@@ -38,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.bene.screenandsteps.BuildConfig
 import dev.bene.screenandsteps.core.ApiError
+import dev.bene.screenandsteps.core.AuthResponse
 import dev.bene.screenandsteps.core.Fmt
 import dev.bene.screenandsteps.data.HealthSteps
 import dev.bene.screenandsteps.ui.parts.CrownBadge
@@ -158,6 +160,23 @@ private fun StepDots(current: OnboardingStep, modifier: Modifier = Modifier) {
 private fun WelcomeStep(model: AppModel) {
     val c = AppTheme.colors
     val activity = LocalActivity.current
+    var showEmail by rememberSaveable { mutableStateOf(model.launch.sheet?.startsWith("email") == true) }
+    // Set when the code checks out; onboarding moves on once the sheet has slid away.
+    var emailDone by remember { mutableStateOf(false) }
+    var emailResponse by remember { mutableStateOf<AuthResponse?>(null) }
+    if (showEmail) {
+        EmailSignInSheet(
+            model,
+            onSignedIn = {
+                emailResponse = it
+                emailDone = true
+            },
+            onDismiss = {
+                showEmail = false
+                if (emailDone) model.finishEmailSignIn(emailResponse)
+            },
+        )
+    }
     OnboardingPage(
         OnboardingStep.Welcome,
         "Less screen.\nMore steps.",
@@ -167,12 +186,9 @@ private fun WelcomeStep(model: AppModel) {
         if (model.canSignInWithGoogle || !BuildConfig.DEBUG) {
             GoogleButton(model.signingIn) { activity?.let(model::signInWithGoogle) }
         }
+        SunkenButton("Continue with email", { showEmail = true }, icon = Icons.Filled.Email, enabled = !model.signingIn)
         if (BuildConfig.DEBUG) {
-            if (model.canSignInWithGoogle) {
-                QuietButton("Developer sign-in", model::developerSignIn, Modifier.fillMaxWidth())
-            } else {
-                PlateButton("Developer sign-in", model::developerSignIn, loading = model.signingIn)
-            }
+            QuietButton("Developer sign-in", model::developerSignIn, Modifier.fillMaxWidth())
         }
         Text(
             "We store your name, avatar, friends and daily totals. Nothing about which apps you use.",

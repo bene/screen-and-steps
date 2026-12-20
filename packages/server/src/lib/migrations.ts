@@ -46,6 +46,18 @@ const migrations: string[] = [
   /* 2: Sign in with Google, for the Android app */ `
   ALTER TABLE users ADD COLUMN google_sub text UNIQUE;
   `,
+  /* 3: sign in with an emailed code, on either platform */ `
+  ALTER TABLE users ADD COLUMN email text UNIQUE;
+
+  -- The code waiting for each address. Only a hash is kept, and it's deleted once used.
+  CREATE TABLE email_codes (
+    email text PRIMARY KEY,
+    code_hash text NOT NULL,
+    attempts integer NOT NULL DEFAULT 0,
+    expires_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+  `,
 ];
 
 export async function migrate(database: Database): Promise<void> {

@@ -6,8 +6,8 @@ import { displayName, timezone } from "./validate.ts";
 export const PLACEHOLDER_NAME = "Walker";
 
 /**
- * Signs in with a verified Apple or Google account, creating the Screen & Steps account the
- * first time. Returns a new session token.
+ * Signs in with a verified Apple or Google account or email address, creating the Screen & Steps
+ * account the first time. Returns a new session token.
  */
 export async function signIn(
   db: Queryable,
@@ -20,7 +20,7 @@ export async function signIn(
     try {
       name = displayName(input.name ?? "");
     } catch {}
-    const ids = input.provider === "apple" ? { appleSub: input.sub } : { googleSub: input.sub };
+    const ids = { apple: { appleSub: input.sub }, google: { googleSub: input.sub }, email: { email: input.sub } }[input.provider];
     try {
       user = await createUser(db, { ...ids, name, timezone: timezone(input.timezone) });
     } catch {

@@ -129,13 +129,20 @@ fun SunkenButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 
 /** "Not now" and the like. */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = AppTheme.colors.inkSoft) {
+fun QuietButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = AppTheme.colors.inkSoft,
+    enabled: Boolean = true,
+) {
     Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick, role = Role.Button),
+            .clickable(enabled = enabled, onClick = onClick, role = Role.Button),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = Type.bodyStrong, color = color, textAlign = TextAlign.Center)

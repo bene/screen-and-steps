@@ -127,7 +127,7 @@ import java.time.format.TextStyle as DateStyle
 // A sheet on the app's ground, with one text button in the corner.
 
 @Composable
-private fun AppSheet(
+internal fun AppSheet(
     onDismiss: () -> Unit,
     action: String = "Done",
     // Deprecated in this Material release, but the replacement it names isn't public yet.

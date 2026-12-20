@@ -32,6 +32,18 @@ export const config = {
   get androidCertFingerprints(): string[] {
     return list(process.env.ANDROID_CERT_SHA256 ?? "");
   },
+  /**
+   * Where sign-in codes are sent from: `smtps://user:password@smtp.example.com:465`, or
+   * `smtp://…:587` for STARTTLS. Unset turns email sign-in off (a server with ALLOW_DEV_LOGIN
+   * writes the codes to its log instead).
+   */
+  get smtpUrl(): string | undefined {
+    return process.env.SMTP_URL?.trim() || undefined;
+  },
+  /** The sender of sign-in emails, on a domain the SMTP provider may send for. */
+  get mailFrom(): string {
+    return process.env.MAIL_FROM?.trim() || "Screen & Steps <signin@screenandsteps.bene.dev>";
+  },
   /** Lets `POST /api/auth/dev` create accounts without Apple or Google. For local development only. */
   get allowDevLogin(): boolean {
     return process.env.ALLOW_DEV_LOGIN === "true";

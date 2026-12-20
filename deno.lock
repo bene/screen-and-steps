@@ -7,6 +7,7 @@
     "npm:@types/pg@^8.23.1": "8.23.1",
     "npm:jose@^6.3.1": "6.3.1",
     "npm:nitro@^3.0.261103-rc": "3.0.261103-rc",
+    "npm:nodemailer@^10.6.8": "10.6.8",
     "npm:oxlint@^1.93.0": "1.93.0",
     "npm:pg@^8.23.1": "8.23.1",
     "npm:rolldown@^1.5.1": "1.5.1",
@@ -415,6 +416,9 @@
       ],
       "bin": true
     },
+    "nodemailer@10.6.8": {
+      "integrity": "sha512-Z4WeCSM29G73P3h4ootS2M78AmFIqj5Th4mPT4oiJCZQr+UARQjS41qrqVGvdnt6roD341TXliqT0tuqD1Gg1A=="
+    },
     "ocache@0.3.2": {
       "integrity": "sha512-wu82jmgyoORtWMBZy6PvyJ8dBhtaOOhCwfRnSKBRbnSLht/RqNUs5WUzOxw5/IikJLMC9e+s1ReReZm4XbrNoQ=="
     },
@@ -591,6 +595,7 @@
             "npm:@types/pg@^8.23.1",
             "npm:jose@^6.3.1",
             "npm:nitro@^3.0.261103-rc",
+            "npm:nodemailer@^10.6.8",
             "npm:pg@^8.23.1",
             "npm:rolldown@^1.5.1",
             "npm:typescript@~7.0.2"

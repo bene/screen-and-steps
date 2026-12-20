@@ -6,6 +6,7 @@ export interface UserRow {
   id: string;
   apple_sub: string | null;
   google_sub: string | null;
+  email: string | null;
   name: string;
   avatar: string;
   color: number;
@@ -67,6 +68,7 @@ export async function createUser(
   input: {
     appleSub?: string | null;
     googleSub?: string | null;
+    email?: string | null;
     name: string;
     avatar?: string;
     color?: number;
@@ -79,12 +81,13 @@ export async function createUser(
   for (let attempt = 0; ; attempt++) {
     try {
       const [user] = await db.query<UserRow>(
-        `INSERT INTO users (id, apple_sub, google_sub, name, avatar, color, friend_code, timezone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+        `INSERT INTO users (id, apple_sub, google_sub, email, name, avatar, color, friend_code, timezone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
         [
           randomUUID(),
           input.appleSub ?? null,
           input.googleSub ?? null,
+          input.email ?? null,
           input.name,
           avatar,
           color,
@@ -95,23 +98,25 @@ export async function createUser(
       return user!;
     } catch (error) {
       // Only a clashing friend code is worth another try; a taken account ID is the caller's to handle.
-      if (!isUniqueViolation(error) || attempt >= 4 || /apple_sub|google_sub/.test(String((error as Error).message))) {
+      if (!isUniqueViolation(error) || attempt >= 4 || /apple_sub|google_sub|email/.test(String((error as Error).message))) {
         throw error;
       }
     }
   }
 }
 
-export type IdentityProvider = "apple" | "google";
+/** How someone proves who they are: an Apple or Google account, or an email address they confirmed. */
+export type IdentityProvider = "apple" | "google" | "email";
 
-/** The account signed in with this Apple or Google account, if there is one. */
+const IDENTITY_COLUMNS: Record<IdentityProvider, string> = { apple: "apple_sub", google: "google_sub", email: "email" };
+
+/** The account signed in with this Apple or Google account or email address, if there is one. */
 export async function findUserByIdentity(
   db: Queryable,
   provider: IdentityProvider,
   sub: string,
 ): Promise<UserRow | undefined> {
-  const column = provider === "apple" ? "apple_sub" : "google_sub";
-  const [user] = await db.query<UserRow>(`SELECT * FROM users WHERE ${column} = $1`, [sub]);
+  const [user] = await db.query<UserRow>(`SELECT * FROM users WHERE ${IDENTITY_COLUMNS[provider]} = $1`, [sub]);
   return user;
 }
 

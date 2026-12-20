@@ -40,6 +40,7 @@ import dev.bene.screenandsteps.data.HealthSteps
 import dev.bene.screenandsteps.data.ScreenTime
 import dev.bene.screenandsteps.widget.Widgets
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
@@ -205,6 +206,31 @@ class AppModel(app: Application, val launch: LaunchOptions) : AndroidViewModel(a
                 signingIn = false
             }
         }
+    }
+
+    /** Emails a sign-in code and returns the address as the server will use it. Throws [ApiError]. */
+    suspend fun sendEmailCode(email: String): String {
+        if (isDemo) {
+            delay(600)
+            return email.trim().lowercase()
+        }
+        return ApiClient(token = null).sendEmailCode(email)
+    }
+
+    /**
+     * Checks the emailed code. The sheet closes before [finishEmailSignIn] moves onboarding on,
+     * so it slides away instead of vanishing with the welcome page. Null in demo mode.
+     */
+    suspend fun verifyEmailCode(email: String, code: String): AuthResponse? {
+        if (isDemo) {
+            delay(600)
+            return null
+        }
+        return ApiClient(token = null).signInWithEmail(email, code)
+    }
+
+    fun finishEmailSignIn(response: AuthResponse?) {
+        if (response == null) setStep(OnboardingStep.Profile) else didSignIn(response)
     }
 
     /** Debug builds against a server with ALLOW_DEV_LOGIN=true. */
