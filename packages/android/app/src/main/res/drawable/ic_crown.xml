@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The crown from scripts/crown.py, for widgets. The app draws CrownIcon in Crown.kt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3.376,15.456 L2.592,6.874 L8.08,11.504 L12,5.962 L15.92,11.504 L21.408,6.874 L20.624,15.456 Z M4.379,16.058 H19.621 A1.003,1.003 0 0 1 20.624,17.061 V17.797 A1.003,1.003 0 0 1 19.621,18.8 H4.379 A1.003,1.003 0 0 1 3.376,17.797 V17.061 A1.003,1.003 0 0 1 4.379,16.058 Z M0.926,5.874 A1.666,1.666 0 1 1 4.258,5.874 A1.666,1.666 0 1 1 0.926,5.874 Z M10.334,4.962 A1.666,1.666 0 1 1 13.666,4.962 A1.666,1.666 0 1 1 10.334,4.962 Z M19.742,5.874 A1.666,1.666 0 1 1 23.074,5.874 A1.666,1.666 0 1 1 19.742,5.874 Z" />
+</vector>

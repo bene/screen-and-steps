@@ -87,7 +87,11 @@ export function homePage(): string {
   });
 }
 
-export function invitePage(owner: { name: string; avatar: string; color: number }, code: string, appStoreUrl?: string): string {
+export function invitePage(
+  owner: { name: string; avatar: string; color: number },
+  code: string,
+  stores: { appStoreUrl?: string; playStoreUrl?: string } = {},
+): string {
   const name = escapeHtml(owner.name);
   const color = PALETTE[owner.color % PALETTE.length]!;
   const appLink = `screenandsteps://add/${code}`;
@@ -100,7 +104,8 @@ export function invitePage(owner: { name: string; avatar: string; color: number 
   <p>Compete with ${name} on Screen &amp; Steps. Steps earn points, screen time costs them, and whoever leads their friends over 7 days wears the crown.</p>
   <div class="code stamp" aria-label="Friend code">${formatCode(code)}</div>
   <a class="button stamp" href="${appLink}">Open in Screen &amp; Steps</a>
-  ${appStoreUrl ? `<a class="secondary" href="${escapeHtml(appStoreUrl)}">Get the app</a>` : ""}
+  ${stores.appStoreUrl ? `<a class="secondary" href="${escapeHtml(stores.appStoreUrl)}">Get it on the App Store</a>` : ""}
+  ${stores.playStoreUrl ? `<a class="secondary" href="${escapeHtml(stores.playStoreUrl)}">Get it on Google Play</a>` : ""}
   <p class="fine">Already have the app? Open it, go to Friends and enter the code.</p>
 </div>`,
   });

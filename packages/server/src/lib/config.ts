@@ -11,19 +11,28 @@ export const config = {
   },
   /** Bundle IDs whose Sign in with Apple tokens are accepted. */
   get appleAudiences(): string[] {
-    return (process.env.APPLE_BUNDLE_IDS ?? "dev.bene.Screen-And-Steps")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    return list(process.env.APPLE_BUNDLE_IDS ?? "dev.bene.Screen-And-Steps");
   },
   /** Team ID and bundle ID, for universal links to the app. */
   get appleAppIds(): string[] {
-    return (process.env.APPLE_APP_IDS ?? "6X285H7J7E.dev.bene.Screen-And-Steps")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    return list(process.env.APPLE_APP_IDS ?? "6X285H7J7E.dev.bene.Screen-And-Steps");
   },
-  /** Lets `POST /api/auth/dev` create accounts without Apple. For local development only. */
+  /**
+   * OAuth client IDs whose Google ID tokens are accepted: the "Web application" client the
+   * Android app names as its server client ID. Empty turns Sign in with Google off.
+   */
+  get googleClientIds(): string[] {
+    return list(process.env.GOOGLE_CLIENT_IDS ?? "");
+  },
+  /** The Android app, for App Links (`/.well-known/assetlinks.json`). */
+  get androidPackage(): string {
+    return process.env.ANDROID_PACKAGE?.trim() || "dev.bene.screenandsteps";
+  },
+  /** SHA-256 fingerprints of the Android signing certificates, `AB:CD:…`, comma-separated. */
+  get androidCertFingerprints(): string[] {
+    return list(process.env.ANDROID_CERT_SHA256 ?? "");
+  },
+  /** Lets `POST /api/auth/dev` create accounts without Apple or Google. For local development only. */
   get allowDevLogin(): boolean {
     return process.env.ALLOW_DEV_LOGIN === "true";
   },
@@ -34,4 +43,14 @@ export const config = {
   get appStoreUrl(): string | undefined {
     return process.env.APP_STORE_URL?.trim() || undefined;
   },
+  get playStoreUrl(): string | undefined {
+    return process.env.PLAY_STORE_URL?.trim() || undefined;
+  },
 };
+
+function list(value: string): string[] {
+  return value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}

@@ -1,10 +1,11 @@
 # Screen & Steps
 
-Less screen, more steps. An iPhone app that turns your daily steps and screen time into points, ranks you against your friends, and crowns whoever leads all of theirs. Home Screen and Lock Screen widgets show where you stand without opening the app.
+Less screen, more steps. An app for iPhone and Android that turns your daily steps and screen time into points, ranks you against your friends, and crowns whoever leads all of theirs. Widgets show where you stand without opening the app.
 
 ```
 packages/
   ios/      SwiftUI app, widgets and the Screen Time monitor (Xcode project)
+  android/  Jetpack Compose app and Glance widgets (Gradle project)
   server/   Nitro API on Node, with PGlite or PostgreSQL
 ```
 
@@ -24,7 +25,7 @@ So an hour less on your phone is worth the same as 2,000 extra steps. The leader
 
 **The crown.** You wear the crown when your 7-day score is higher than every one of *your* friends' scores, and you have at least one friend. All your friends see it next to your name. Everyone is measured against their own friends, so two of your friends who don't know each other can both wear one, but never while you're ahead of them. Ties mean no crown.
 
-The formula is defined twice and must stay in sync: [Score.swift](packages/ios/Core/Score.swift) (the app shows points instantly) and [score.ts](packages/server/src/lib/score.ts) (the server decides ranks and crowns).
+The formula is defined three times and must stay in sync: [Score.swift](packages/ios/Core/Score.swift) and [Score.kt](packages/android/app/src/main/java/dev/bene/screenandsteps/core/Score.kt) (the apps show points instantly), and [score.ts](packages/server/src/lib/score.ts) (the server decides ranks and crowns). The Android and server tests check the same cases.
 
 ## Server
 
@@ -33,7 +34,7 @@ Nitro v3 on Node 22+, managed with Deno (`deno.lock`).
 ```sh
 deno install
 ALLOW_DEV_LOGIN=true deno task dev   # http://localhost:3000, PGlite in packages/server/.data
-deno task test                       # node --test: scoring, boards, crowns, both databases, Apple sign-in
+deno task test                       # node --test: scoring, boards, crowns, both databases, Apple and Google sign-in
 deno task typecheck
 deno task lint
 deno task build                      # packages/server/.output, self-contained
@@ -58,9 +59,13 @@ Both use the same SQL and migrations (applied at startup, under an advisory lock
 | `PORT` | `3000` | |
 | `PUBLIC_URL` | `https://screenandsteps.bene.dev` | Used in invite links. |
 | `APP_STORE_URL` | unset | Shown on invite pages once the app is live. |
+| `PLAY_STORE_URL` | unset | The same for Google Play. |
 | `APPLE_BUNDLE_IDS` | `dev.bene.Screen-And-Steps` | Accepted Sign in with Apple audiences, comma-separated. |
 | `APPLE_APP_IDS` | `6X285H7J7E.dev.bene.Screen-And-Steps` | Team and bundle ID for universal links (`/.well-known/apple-app-site-association`). |
-| `ALLOW_DEV_LOGIN` | `false` | `true` enables `POST /api/auth/dev` (accounts without Apple). **Never in production.** |
+| `GOOGLE_CLIENT_IDS` | unset | The *Web application* OAuth client ID(s) whose Google ID tokens are accepted, comma-separated. Unset turns Sign in with Google off. |
+| `ANDROID_PACKAGE` | `dev.bene.screenandsteps` | For App Links (`/.well-known/assetlinks.json`). |
+| `ANDROID_CERT_SHA256` | unset | SHA-256 fingerprints (`AB:CD:…`) of the certificates the Android app is signed with, comma-separated. Unset, invite links open the browser page instead of the app. |
+| `ALLOW_DEV_LOGIN` | `false` | `true` enables `POST /api/auth/dev` (accounts without Apple or Google). **Never in production.** |
 
 ### API
 
@@ -69,6 +74,7 @@ All routes except auth take `Authorization: Bearer <token>`. Errors are JSON wit
 | | |
 |---|---|
 | `POST /api/auth/apple` | `{identityToken, nonce, name?, timezone?}` → `{token, profile, isNew}` |
+| `POST /api/auth/google` | `{idToken, nonce, name?, timezone?}` → the same |
 | `POST /api/auth/logout` | |
 | `GET / PATCH / DELETE /api/me` | Profile (name, emoji avatar, color); delete removes everything |
 | `POST /api/me/code` | New friend code |
@@ -77,7 +83,7 @@ All routes except auth take `Authorization: Bearer <token>`. Errors are JSON wit
 | `GET /api/friends/lookup?code=` | Who a code belongs to |
 | `POST /api/friends` | `{code}`: adds each other, instantly |
 | `DELETE /api/friends/:id` | |
-| `GET /add/:code` | Invite page (opens the app, or the App Store) |
+| `GET /add/:code` | Invite page (opens the app, or the App Store or Google Play) |
 | `GET /api/health` | For health checks |
 
 ## Deploying on Dokploy
@@ -152,3 +158,76 @@ curl -s -XPOST localhost:3000/api/auth/dev -H 'content-type: application/json' -
 ```
 
 Then run the app with `-apiBaseURL http://localhost:3000 -devToken <token>`. The simulator has no Screen Time, and no steps until you add some in the Health app.
+
+## Android app
+
+Open `packages/android` in Android Studio, or build from the command line with its bundled JDK:
+
+```sh
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew assembleDebug lintDebug testDebugUnitTest
+```
+
+It targets Android 17 (API 37) and runs on Android 10 and later. Compose 1.13 builds against API 37.1, which the build downloads into your SDK the first time.
+
+| | |
+|---|---|
+| `core/` | Score, models, API client, Keystore-encrypted session, local log, board cache and sync. |
+| `data/` | Health Connect steps, screen time from usage stats, the background worker. |
+| `ui/` | The app: Today, Leaderboard, Friends, onboarding, settings, sheets. Same layout and colors as the iOS app. |
+| `widget/` | Glance widgets: *Your standing* (2×2) and *Leaderboard* (4×2, resizable). Each can show today or 7 days; tap the label to switch. |
+
+Library versions are pinned to what Kotlin 2.2 (the version AGP 9.5 ships) can read; [libs.versions.toml](packages/android/gradle/libs.versions.toml) says which ones and why. Release builds run R8 over the app and its libraries. Anything a library creates from a class name needs a rule in [rules.keep](packages/android/app/src/main/keepRules/rules.keep); so far that's only the widgets' tap action. The launcher icon is drawn by `python3 scripts/launcher-icon.py` (from `packages/android`).
+
+Accounts are per sign-in method: someone who signs in with Apple on an iPhone and with Google on Android gets two accounts. Friends work across both platforms.
+
+### Google setup
+
+In a Google Cloud project, under *APIs & Services → Credentials*:
+
+1. Create an OAuth client of type **Web application**. Its client ID goes in two places:
+   - the build, as the Gradle property `screenandsteps.googleServerClientId` (in `packages/android/gradle.properties`, `~/.gradle/gradle.properties`, or `-P…`), and
+   - the server, as `GOOGLE_CLIENT_IDS`.
+2. Create an OAuth client of type **Android** with package `dev.bene.screenandsteps` and the SHA-1 of each signing certificate: your debug key, your upload key, and (with Play App Signing) the app signing key from Play Console's *App integrity* page. Without it, Google refuses the sign-in.
+
+Without the property, debug builds offer only *Developer sign-in*, and in release builds the Google button says sign-in isn't set up.
+
+For invite links to open the app directly, set `ANDROID_CERT_SHA256` on the server to the SHA-256 of the same certificates (`keytool -list -v -keystore …`, or Play Console's App integrity page).
+
+### How data flows
+
+1. **Steps** come from Health Connect (built into Android 14 and later; on 10–13 it's an app from Google Play). The app asks to read steps, and to read them in the background so the worker can sync while the app is closed.
+2. **Screen time** comes from usage access (`PACKAGE_USAGE_STATS`), which the user turns on in Settings. The app adds up the time apps spent in the foreground, like Digital Wellbeing; the home screen doesn't count. The user can count every app or only the ones they pick. Unlike on iOS, the minutes are exact. Which apps were used stays on the phone; only the day's minutes are uploaded.
+3. The app, the widgets and a WorkManager job (every 15 minutes or so, as Android allows) upload the last days and get the board back. The board is cached on the phone, so the widgets work offline and roll over at midnight.
+
+Before publishing on Google Play:
+
+- Fill in Play Console's **Health apps** declaration (under *App content*) for reading steps, in the foreground and the background. Health Connect links to the app's privacy page (`PrivacyActivity`) from its permission screens.
+- Usage access is a special permission with no system dialog. The onboarding explains what's read and why before it sends the user to Settings; keep that explanation if you change the flow.
+
+### Debug launch extras
+
+In debug builds, pass these to `MainActivity`:
+
+```sh
+adb shell am start -S -W -f 0x10008000 -n dev.bene.screenandsteps/.MainActivity --ez demo true --es tab board
+```
+
+| | |
+|---|---|
+| `--ez demo true` | Sample data, no account or server |
+| `--es tab board` / `friends` | Open on a tab |
+| `--es onboarding welcome` / `profile` / `health` / `screentime` / `friends` | Show an onboarding step (with `demo`) |
+| `--es sheet settings` / `rules` / `add` / `apps` / `person` | Open a sheet (with `demo`) |
+| `--es apiBaseURL http://localhost:3000` | Use a local server (widgets and the worker follow) |
+| `--es devToken <token>` | Sign in with a token from `POST /api/auth/dev` |
+
+`-f 0x10008000` starts a fresh task. The activity is `singleTask`, so without it Android may bring back the old task and its old extras.
+
+To use a server on your computer, either point the app at `http://10.0.2.2:3000` (the emulator's name for your computer), or forward the port and use `localhost`, which also works on a phone over USB:
+
+```sh
+adb reverse tcp:3000 tcp:3000
+```
+
+Debug builds allow plain HTTP to `10.0.2.2`, `localhost` and `127.0.0.1` only. The emulator has no step data until you add some in Health Connect, but usage access and screen time work.

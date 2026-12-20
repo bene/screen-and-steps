@@ -1,0 +1,6 @@
+# R8 rules for the app's own code. AGP passes every file in src/main/keepRules to R8.
+# Libraries bring their own rules; these cover what the app hands to a library by class name.
+# See https://d.android.com/r/tools/r8/keep-rules
+
+# Glance creates a widget's action callback (TogglePeriod) from its class name when tapped.
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }

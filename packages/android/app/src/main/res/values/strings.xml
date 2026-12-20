@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Screen &amp; Steps</string>
+    <string name="widget_standing_label">Your standing</string>
+    <string name="widget_leaderboard_label">Leaderboard</string>
+    <string name="widget_standing_description">Your points and place among friends, with the crown when you lead.</string>
+    <string name="widget_leaderboard_description">You and your friends, ranked by points, with crowns for whoever leads.</string>
+</resources>

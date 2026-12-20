@@ -226,7 +226,7 @@ struct CrownNote: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             CrownBadge(size: 28)
-            Text("The crown goes to whoever beats every one of their own friends over the last 7 days. Friends of friends count too, so a crown means something.")
+            Text("The crown goes to whoever beats every one of their own friends over the last 7 days. Not all of their friends are yours, so more than one person here can wear one.")
                 .font(.footnote)
                 .foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

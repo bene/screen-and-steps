@@ -5,6 +5,7 @@ import type { ScreenScope } from "./validate.ts";
 export interface UserRow {
   id: string;
   apple_sub: string | null;
+  google_sub: string | null;
   name: string;
   avatar: string;
   color: number;
@@ -63,7 +64,14 @@ export function normalizeCode(input: string): string {
 
 export async function createUser(
   db: Queryable,
-  input: { appleSub?: string | null; name: string; avatar?: string; color?: number; timezone?: string },
+  input: {
+    appleSub?: string | null;
+    googleSub?: string | null;
+    name: string;
+    avatar?: string;
+    color?: number;
+    timezone?: string;
+  },
 ): Promise<UserRow> {
   const avatar = input.avatar ?? STARTER_AVATARS[Math.floor(Math.random() * STARTER_AVATARS.length)]!;
   const color = input.color ?? Math.floor(Math.random() * PALETTE_SIZE);
@@ -71,20 +79,44 @@ export async function createUser(
   for (let attempt = 0; ; attempt++) {
     try {
       const [user] = await db.query<UserRow>(
-        `INSERT INTO users (id, apple_sub, name, avatar, color, friend_code, timezone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-        [randomUUID(), input.appleSub ?? null, input.name, avatar, color, newFriendCode(), input.timezone ?? "UTC"],
+        `INSERT INTO users (id, apple_sub, google_sub, name, avatar, color, friend_code, timezone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+        [
+          randomUUID(),
+          input.appleSub ?? null,
+          input.googleSub ?? null,
+          input.name,
+          avatar,
+          color,
+          newFriendCode(),
+          input.timezone ?? "UTC",
+        ],
       );
       return user!;
     } catch (error) {
-      if (!isUniqueViolation(error) || attempt >= 4 || String((error as Error).message).includes("apple_sub")) throw error;
+      // Only a clashing friend code is worth another try; a taken account ID is the caller's to handle.
+      if (!isUniqueViolation(error) || attempt >= 4 || /apple_sub|google_sub/.test(String((error as Error).message))) {
+        throw error;
+      }
     }
   }
 }
 
-export async function findUserByAppleSub(db: Queryable, sub: string): Promise<UserRow | undefined> {
-  const [user] = await db.query<UserRow>("SELECT * FROM users WHERE apple_sub = $1", [sub]);
+export type IdentityProvider = "apple" | "google";
+
+/** The account signed in with this Apple or Google account, if there is one. */
+export async function findUserByIdentity(
+  db: Queryable,
+  provider: IdentityProvider,
+  sub: string,
+): Promise<UserRow | undefined> {
+  const column = provider === "apple" ? "apple_sub" : "google_sub";
+  const [user] = await db.query<UserRow>(`SELECT * FROM users WHERE ${column} = $1`, [sub]);
   return user;
+}
+
+export function findUserByAppleSub(db: Queryable, sub: string): Promise<UserRow | undefined> {
+  return findUserByIdentity(db, "apple", sub);
 }
 
 export async function updateUser(

@@ -43,6 +43,9 @@ const migrations: string[] = [
     PRIMARY KEY (user_id, day)
   );
   `,
+  /* 2: Sign in with Google, for the Android app */ `
+  ALTER TABLE users ADD COLUMN google_sub text UNIQUE;
+  `,
 ];
 
 export async function migrate(database: Database): Promise<void> {
