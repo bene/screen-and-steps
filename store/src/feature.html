@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Google Play feature graphic</title>
+<!-- 1024 × 500. The plates are the app's own welcome illustration, cut from ../captures/android/welcome.png. -->
+<style>
+  @font-face {
+    font-family: "Stamp";
+    src: url("../../packages/android/app/src/main/res/font/stamp_black.ttf") format("truetype");
+    font-weight: 900;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 1024px;
+    height: 500px;
+    overflow: hidden;
+    background: #e9ece8;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1024px;
+    height: 500px;
+    overflow: hidden;
+    background: #e9ece8;
+  }
+
+  /* Grain over everything, so the illustration's chalk melts into the ground. */
+  .canvas::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.07  0 0 0 0 0.12  0 0 0 0 0.18  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: 0.1;
+  }
+
+  .stripe {
+    position: absolute;
+    left: 64px;
+    top: 132px;
+    display: flex;
+    gap: 6px;
+  }
+  .stripe i { display: block; width: 44px; height: 12px; border-radius: 6px; }
+  .stripe i:nth-child(1) { background: #23924f; }
+  .stripe i:nth-child(2) { background: #f4b400; }
+  .stripe i:nth-child(3) { background: #2456c8; }
+
+  h1 {
+    position: absolute;
+    left: 62px;
+    top: 170px;
+    font-family: "Stamp", sans-serif;
+    font-weight: 900;
+    font-size: 58px;
+    line-height: 1.02;
+    letter-spacing: -0.012em;
+    color: #13202d;
+  }
+
+  p {
+    position: absolute;
+    left: 64px;
+    top: 312px;
+    width: 410px;
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: #5a6571;
+  }
+
+  /* Crop of the welcome illustration: x 140, y 172, 800 × 590 capture pixels, bottom on the edge. */
+  .plates {
+    position: absolute;
+    right: 44px;
+    bottom: 0;
+    width: calc(800px * var(--s));
+    height: calc(590px * var(--s));
+    --s: 0.58;
+    background-image: url("../captures/android/welcome.png");
+    background-size: calc(1080px * var(--s)) calc(2400px * var(--s));
+    background-position: calc(-140px * var(--s)) calc(-172px * var(--s));
+    background-repeat: no-repeat;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="stripe"><i></i><i></i><i></i></div>
+  <h1>Less screen.<br>More steps.</h1>
+  <p>Race your friends every day. Lead them all week to wear the crown.</p>
+  <div class="plates"></div>
+</div>
+</body>
+</html>

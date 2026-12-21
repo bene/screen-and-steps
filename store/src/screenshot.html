@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store screenshot</title>
+<!--
+  One store screenshot, composed from a real capture of the app (../captures).
+  Open with ?platform=ios|android&panel=0..5; render.mjs screenshots it at the store size.
+-->
+<style>
+  @font-face {
+    font-family: "Stamp";
+    src: url("../../packages/android/app/src/main/res/font/stamp_black.ttf") format("truetype");
+    font-weight: 900;
+  }
+
+  :root {
+    /* fit's chalk and iron: the app's own palette (packages/ios/Shared/Theme.swift). */
+    --chalk: #e9ece8;
+    --surface: #fafbf9;
+    --ink: #13202d;
+    --ink-soft: #5a6571;
+    --yellow: #f4b400;
+    --green: #23924f;
+    --blue: #2456c8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: var(--w);
+    height: var(--h);
+    overflow: hidden;
+    background: var(--chalk);
+  }
+
+  .canvas {
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    overflow: hidden;
+    background: var(--chalk);
+  }
+
+  /* Chalk dust: a faint grain over the ground, never over the app. */
+  .canvas::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.07  0 0 0 0 0.12  0 0 0 0 0.18  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: 0.1;
+    z-index: 0;
+  }
+
+  /* The app's mark: steps, yellow, screen, three plates side by side. */
+  .stripe {
+    position: absolute;
+    left: var(--pad);
+    top: var(--stripe-top);
+    display: flex;
+    gap: calc(var(--u) * 10px);
+    z-index: 2;
+  }
+  .stripe i {
+    display: block;
+    width: calc(var(--u) * 76px);
+    height: calc(var(--u) * 20px);
+    border-radius: calc(var(--u) * 10px);
+  }
+  .stripe i:nth-child(1) { background: var(--green); }
+  .stripe i:nth-child(2) { background: var(--yellow); }
+  .stripe i:nth-child(3) { background: var(--blue); }
+
+  .copy {
+    position: absolute;
+    left: var(--pad);
+    right: var(--pad);
+    top: var(--title-top);
+    z-index: 2;
+  }
+
+  h1 {
+    font-family: "Stamp", sans-serif;
+    font-weight: 900;
+    font-size: var(--title-size);
+    line-height: 1.02;
+    letter-spacing: -0.012em;
+    color: var(--ink);
+    white-space: pre-line;
+    text-wrap: balance;
+  }
+
+  p {
+    margin-top: calc(var(--u) * 38px);
+    max-width: calc(var(--u) * 1040px);
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    font-size: var(--body-size);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  /* The bumper plate the phone stands in front of, glossy like the plates in the app icon. */
+  .plate {
+    position: absolute;
+    left: var(--plate-inset);
+    right: var(--plate-inset);
+    top: var(--plate-top);
+    bottom: calc(var(--u) * -200px);
+    border-radius: var(--plate-radius) var(--plate-radius) 0 0;
+    background:
+      linear-gradient(90deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.06) 9%,
+        rgba(255, 255, 255, 0) 22%,
+        rgba(0, 0, 0, 0) 74%,
+        rgba(0, 0, 0, 0.1) 92%,
+        rgba(0, 0, 0, 0.2) 100%),
+      var(--plate-color);
+    box-shadow:
+      inset 0 calc(var(--u) * 4px) 0 rgba(255, 255, 255, 0.2),
+      inset 0 0 0 calc(var(--u) * 2px) rgba(0, 0, 0, 0.07);
+    z-index: 1;
+  }
+  .plate.ink {
+    --plate-color: #13202d;
+    background:
+      linear-gradient(90deg,
+        rgba(255, 255, 255, 0.1) 0%,
+        rgba(255, 255, 255, 0.03) 9%,
+        rgba(255, 255, 255, 0) 22%,
+        rgba(0, 0, 0, 0) 74%,
+        rgba(0, 0, 0, 0.18) 100%),
+      #1a2a3a;
+  }
+  .plate.yellow { --plate-color: var(--yellow); }
+  .plate.green { --plate-color: var(--green); }
+  .plate.blue { --plate-color: var(--blue); }
+
+  /* Device frames. */
+  .phone {
+    position: absolute;
+    z-index: 3;
+    border-radius: var(--outer-radius);
+    padding: var(--bezel);
+    box-shadow:
+      0 calc(var(--u) * 6px) calc(var(--u) * 12px) rgba(19, 32, 45, 0.18),
+      0 calc(var(--u) * 50px) calc(var(--u) * 110px) calc(var(--u) * -10px) rgba(19, 32, 45, 0.45);
+  }
+  .phone.iphone {
+    /* Titanium rim around a black bezel. */
+    background:
+      linear-gradient(#0b0d10, #0b0d10) padding-box,
+      linear-gradient(135deg, #8d939a, #3c4147 30%, #2a2e33 55%, #6f757c 80%, #3c4147) border-box;
+    border: calc(var(--u) * 7px) solid transparent;
+  }
+  .phone.pixel {
+    background:
+      linear-gradient(#0c0e10, #0c0e10) padding-box,
+      linear-gradient(135deg, #5e646b, #2b2f34 35%, #1d2024 60%, #4a5056) border-box;
+    border: calc(var(--u) * 6px) solid transparent;
+  }
+  .screen {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--inner-radius);
+    background-size: 100% 100%;
+  }
+  .island {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #000;
+    border-radius: 999px;
+  }
+  .button {
+    position: absolute;
+    width: calc(var(--u) * 7px);
+    border-radius: calc(var(--u) * 3px);
+    background: linear-gradient(90deg, #2a2e33, #7b8188 50%, #2a2e33);
+  }
+
+  /* A card lifted out of the screen and magnified. */
+  .pop {
+    position: absolute;
+    z-index: 4;
+    background-repeat: no-repeat;
+    box-shadow:
+      0 calc(var(--u) * 3px) calc(var(--u) * 6px) rgba(19, 32, 45, 0.1),
+      0 calc(var(--u) * 28px) calc(var(--u) * 60px) calc(var(--u) * -6px) rgba(19, 32, 45, 0.34),
+      0 calc(var(--u) * 70px) calc(var(--u) * 140px) calc(var(--u) * -30px) rgba(19, 32, 45, 0.3);
+  }
+</style>
+<script src="panels.js"></script>
+</head>
+<body>
+<div class="canvas" id="canvas"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const platformName = params.get("platform") ?? "ios";
+  const panel = STORE.panels[Number(params.get("panel") ?? 0)];
+  const platform = STORE.platforms[platformName];
+  const pick = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value[platformName] : value);
+
+  // Layout per platform, in canvas pixels.
+  const layout = {
+    ios: { pad: 112, stripeTop: 150, titleTop: 236, titleSize: 132, bodySize: 48,
+           screenWidth: 1000, bezel: 20, rim: 7, phoneTop: 890, captureRadius: 186,
+           plateInset: 40, plateRadius: 100, unit: 1 },
+    android: { pad: 120, stripeTop: 140, titleTop: 222, titleSize: 128, bodySize: 50,
+               screenWidth: 900, bezel: 18, rim: 6, phoneTop: 890, captureRadius: 64,
+               plateInset: 44, plateRadius: 104, unit: 1440 / 1320 },
+  }[platformName];
+
+  const root = document.documentElement.style;
+  const set = (name, px) => root.setProperty(name, typeof px === "number" ? `${px}px` : px);
+  set("--w", platform.width);
+  set("--h", platform.height);
+  set("--u", String(layout.unit));
+  set("--pad", layout.pad);
+  set("--stripe-top", layout.stripeTop);
+  set("--title-top", layout.titleTop);
+  set("--title-size", layout.titleSize);
+  set("--body-size", layout.bodySize);
+  set("--plate-inset", layout.plateInset);
+  set("--plate-radius", layout.plateRadius);
+  set("--plate-top", Math.round(layout.phoneTop - panel.plateRise * layout.unit));
+
+  const canvas = document.getElementById("canvas");
+  const el = (tag, className, parent = canvas) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    parent.appendChild(node);
+    return node;
+  };
+
+  const stripe = el("div", "stripe");
+  el("i", "", stripe); el("i", "", stripe); el("i", "", stripe);
+
+  const copy = el("div", "copy");
+  el("h1", "", copy).textContent = pick(panel.title);
+  el("p", "", copy).textContent = pick(panel.body);
+
+  el("div", `plate ${panel.plate}`);
+
+  // The phone: the capture at `scale`, inside a bezel and rim.
+  const capture = `../captures/${platformName}/${panel.shot}.png`;
+  const scale = layout.screenWidth / platform.capture.width;
+  const screenHeight = platform.capture.height * scale;
+  const innerRadius = layout.captureRadius * scale;
+  const phoneWidth = layout.screenWidth + 2 * (layout.bezel + layout.rim);
+  const phoneLeft = (platform.width - phoneWidth) / 2;
+
+  const phone = el("div", `phone ${platform.frame}`);
+  Object.assign(phone.style, {
+    left: `${phoneLeft}px`,
+    top: `${layout.phoneTop}px`,
+  });
+  set("--bezel", layout.bezel);
+  set("--inner-radius", innerRadius);
+  set("--outer-radius", innerRadius + layout.bezel + layout.rim);
+
+  const screen = el("div", "screen", phone);
+  Object.assign(screen.style, {
+    width: `${layout.screenWidth}px`,
+    height: `${screenHeight}px`,
+    backgroundImage: `url("${capture}")`,
+  });
+
+  if (platform.frame === "iphone") {
+    // Dynamic Island: 126 × 37 pt, 11 pt from the top, on a 3x capture.
+    const island = el("div", "island", screen);
+    Object.assign(island.style, {
+      width: `${126 * 3 * scale}px`,
+      height: `${37 * 3 * scale}px`,
+      top: `${11 * 3 * scale}px`,
+    });
+    // Action button and volume on the left, side button on the right.
+    for (const [side, top, height] of [["left", 0.16, 0.035], ["left", 0.215, 0.07], ["left", 0.3, 0.07], ["right", 0.25, 0.11]]) {
+      const button = el("div", "button", phone);
+      Object.assign(button.style, {
+        [side]: `${-layout.rim - 6}px`,
+        top: `${top * (screenHeight + 2 * layout.bezel)}px`,
+        height: `${height * (screenHeight + 2 * layout.bezel)}px`,
+      });
+    }
+  } else {
+    // Punch-hole camera, centered in the status bar.
+    const camera = el("div", "island", screen);
+    const size = 38 * scale;
+    Object.assign(camera.style, {
+      width: `${size}px`,
+      height: `${size}px`,
+      top: `${(63 - 38) / 2 * scale}px`,
+    });
+    for (const [top, height] of [[0.18, 0.08], [0.31, 0.14]]) {
+      const button = el("div", "button", phone);
+      Object.assign(button.style, {
+        right: `${-layout.rim - 6}px`,
+        top: `${top * (screenHeight + 2 * layout.bezel)}px`,
+        height: `${height * (screenHeight + 2 * layout.bezel)}px`,
+      });
+    }
+  }
+
+  // Cards lifted out of the screen: same center, magnified, nudged by dx and dy (fractions of the canvas).
+  const magnify = 1.2;
+  const screenLeft = phoneLeft + layout.rim + layout.bezel;
+  const screenTop = layout.phoneTop + layout.rim + layout.bezel;
+  for (const box of pick(panel.pop) ?? []) {
+    const s = scale * magnify;
+    const centerX = screenLeft + (box.x + box.w / 2) * scale + (box.dx ?? 0) * platform.width;
+    const centerY = screenTop + (box.y + box.h / 2) * scale + (box.dy ?? 0) * platform.height;
+    const pop = el("div", "pop");
+    Object.assign(pop.style, {
+      left: `${centerX - (box.w * s) / 2}px`,
+      top: `${centerY - (box.h * s) / 2}px`,
+      width: `${box.w * s}px`,
+      height: `${box.h * s}px`,
+      borderRadius: `${box.r * s}px`,
+      backgroundImage: `url("${capture}")`,
+      backgroundSize: `${platform.capture.width * s}px ${platform.capture.height * s}px`,
+      backgroundPosition: `${-box.x * s}px ${-box.y * s}px`,
+    });
+  }
+
+  document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
+</script>
+</body>
+</html>
