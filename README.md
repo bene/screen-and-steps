@@ -2,6 +2,30 @@
 
 Less screen, more steps. An app for iPhone and Android that turns your daily steps and screen time into points, ranks you against your friends, and crowns whoever leads all of theirs. Widgets show where you stand without opening the app.
 
+**iPhone**
+
+<p align="center">
+  <img src="store/screenshots/app-store/01-today.png" width="15%" alt="iPhone today: your score, steps and screen time">
+  <img src="store/screenshots/app-store/02-leaderboard.png" width="15%" alt="iPhone leaderboard: you and your friends over the last 7 days">
+  <img src="store/screenshots/app-store/03-points.png" width="15%" alt="iPhone: How points work">
+  <img src="store/screenshots/app-store/04-widgets.png" width="15%" alt="iPhone: Home screen widgets">
+  <img src="store/screenshots/app-store/05-friend-week.png" width="15%" alt="iPhone: A friend's week, day by day">
+  <img src="store/screenshots/app-store/06-invite.png" width="15%" alt="iPhone: Adding friends with a code">
+</p>
+
+**Android**
+
+<p align="center">
+  <img src="store/screenshots/google-play/01-today.png" width="15%" alt="Android today: your score, steps and screen time">
+  <img src="store/screenshots/google-play/02-leaderboard.png" width="15%" alt="Android leaderboard: you and your friends over the last 7 days">
+  <img src="store/screenshots/google-play/03-points.png" width="15%" alt="Android: How points work">
+  <img src="store/screenshots/google-play/04-widgets.png" width="15%" alt="Android: Home screen widgets">
+  <img src="store/screenshots/google-play/05-friend-week.png" width="15%" alt="Android: A friend's week, day by day">
+  <img src="store/screenshots/google-play/06-invite.png" width="15%" alt="Android: Adding friends with a code">
+</p>
+
+These are the store screenshots; [store/README.md](store/README.md) explains how to render them again.
+
 ```
 packages/
   ios/      SwiftUI app, widgets and the Screen Time monitor (Xcode project)
