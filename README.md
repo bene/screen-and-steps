@@ -1,5 +1,7 @@
 # Screen & Steps
 
+<img src="store/screenshots/google-play/feature-graphic.png" width="100%" alt="Less screen. More steps. Race your friends every day. Lead them all week to wear the crown.">
+
 Less screen, more steps. An app for iPhone and Android that turns your daily steps and screen time into points, ranks you against your friends, and crowns whoever leads all of theirs. Widgets show where you stand without opening the app.
 
 **iPhone**
