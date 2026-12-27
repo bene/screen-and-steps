@@ -14,10 +14,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import dev.bene.screenandsteps.core.Api
 import dev.bene.screenandsteps.ui.theme.AppTheme
 import dev.bene.screenandsteps.ui.theme.PlateButton
 import dev.bene.screenandsteps.ui.theme.ScreenAndStepsTheme
+import dev.bene.screenandsteps.ui.theme.SunkenButton
 import dev.bene.screenandsteps.ui.theme.Type
 
 /**
@@ -40,6 +43,8 @@ class PrivacyActivity : ComponentActivity() {
                     Paragraph("With usage access, it adds up how many minutes you spent in apps today. Which apps you use stays on this phone; only the total leaves it.")
                     Paragraph("The server stores your name, avatar, friend code, friends and one line per day: steps, screen minutes and points. Your friends see those totals and nothing else. If you sign in with email, the server also keeps your address, only to sign you in.")
                     Paragraph("Delete your account in Settings and all of it is gone from the server for good.")
+                    val uriHandler = LocalUriHandler.current
+                    SunkenButton("Read the full privacy policy", { runCatching { uriHandler.openUri(Api.privacyUrl) } })
                     PlateButton("Done", ::finish, Modifier.padding(top = 8.dp))
                 }
             }

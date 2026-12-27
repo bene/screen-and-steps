@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, test } from "node:test";
 import { type Database, openDatabase } from "../src/lib/db.ts";
-import { CODE_LIFETIME_MS, confirmEmailCode, normalizeEmail, RESEND_AFTER_MS, sendEmailCode } from "../src/lib/email.ts";
+import { CODE_LIFETIME_MS, confirmEmailCode, isReviewAddress, normalizeEmail, RESEND_AFTER_MS, sendEmailCode } from "../src/lib/email.ts";
 import { type Mailer, mailer, signInCodeEmail } from "../src/lib/mail.ts";
 import { migrate } from "../src/lib/migrations.ts";
+import { resetRateLimits } from "../src/lib/ratelimit.ts";
 import { PLACEHOLDER_NAME, signIn } from "../src/lib/signin.ts";
 
 let db: Database;
@@ -34,6 +35,8 @@ beforeEach(async () => {
 afterEach(() => {
   delete process.env.SMTP_URL;
   delete process.env.ALLOW_DEV_LOGIN;
+  delete process.env.REVIEW_SIGN_IN;
+  resetRateLimits();
 });
 
 test("addresses are trimmed and lowercased, and must look like addresses", () => {
@@ -125,4 +128,26 @@ test("without SMTP_URL, email sign-in is off unless the server is for developmen
   assert.match(email.subject, /^042917 /, "the code leads the subject, for notifications and autofill");
   assert.match(email.text, /042917/);
   assert.match(email.html, /042917/);
+});
+
+test("the review address signs in with its fixed code, again and again; nobody else does", async () => {
+  await assert.rejects(confirmEmailCode(db, "review@example.com", "482913", T0), /no longer works/, "off by default");
+
+  process.env.REVIEW_SIGN_IN = "Review@example.com:482913";
+  assert.equal(isReviewAddress("review@example.com"), true);
+  assert.equal(isReviewAddress("robin@example.com"), false);
+  await confirmEmailCode(db, "review@example.com", "482 913", T0);
+  await confirmEmailCode(db, "review@example.com", "482913", later(CODE_LIFETIME_MS * 10));
+  await assert.rejects(confirmEmailCode(db, "review@example.com", "482914", T0), /isn't right/);
+  await assert.rejects(confirmEmailCode(db, "robin@example.com", "482913", T0), /no longer works/);
+
+  process.env.REVIEW_SIGN_IN = "review@example.com:1234";
+  assert.equal(isReviewAddress("review@example.com"), false, "a malformed setting turns it off");
+});
+
+test("guessing the review code runs into a limit", async () => {
+  process.env.REVIEW_SIGN_IN = "review@example.com:482913";
+  for (let i = 0; i < 30; i++) await assert.rejects(confirmEmailCode(db, "review@example.com", "000000", T0), /isn't right/);
+  await assert.rejects(confirmEmailCode(db, "review@example.com", "482913", T0), /Too many tries/);
+  await confirmEmailCode(db, "review@example.com", "482913", later(61 * 60_000));
 });

@@ -44,6 +44,22 @@ export const config = {
   get mailFrom(): string {
     return process.env.MAIL_FROM?.trim() || "Screen & Steps <signin@screenandsteps.bene.dev>";
   },
+  /** Who runs the service, named on the privacy policy. */
+  get publisherName(): string | undefined {
+    return process.env.PUBLISHER_NAME?.trim() || undefined;
+  },
+  /** Where privacy questions and deletion requests go, shown on the web pages. */
+  get contactEmail(): string | undefined {
+    return process.env.CONTACT_EMAIL?.trim() || undefined;
+  },
+  /**
+   * A sign-in for app reviewers, who can't receive emailed codes: `address:123456`. That one
+   * address always signs in with that code. Unset (or malformed), there is no such address.
+   */
+  get reviewSignIn(): { email: string; code: string } | undefined {
+    const match = process.env.REVIEW_SIGN_IN?.trim().match(/^(\S+@\S+):(\d{6})$/);
+    return match ? { email: match[1]!.toLowerCase(), code: match[2]! } : undefined;
+  },
   /** Lets `POST /api/auth/dev` create accounts without Apple or Google. For local development only. */
   get allowDevLogin(): boolean {
     return process.env.ALLOW_DEV_LOGIN === "true";

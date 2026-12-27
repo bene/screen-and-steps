@@ -1,7 +1,9 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { config } from "./config.ts";
 import type { Queryable } from "./db.ts";
 import { badRequest } from "./errors.ts";
 import type { Mailer } from "./mail.ts";
+import { rateLimit } from "./ratelimit.ts";
 
 /** Sign in with email: the server mails a 6-digit code, and typing it in proves the address. */
 export const CODE_DIGITS = 6;
@@ -22,6 +24,11 @@ export function normalizeEmail(input: string): string {
 
 function hashCode(email: string, code: string): string {
   return createHash("sha256").update(`${email}:${code}`).digest("hex");
+}
+
+/** The app reviewers' address, whose code is fixed in REVIEW_SIGN_IN and never emailed. */
+export function isReviewAddress(email: string): boolean {
+  return config.reviewSignIn?.email === email;
 }
 
 /** Emails a new code, replacing any earlier one, unless one went out moments ago. */
@@ -51,6 +58,13 @@ export async function confirmEmailCode(db: Queryable, email: string, input: stri
   const code = input.replace(/[\s-]/g, "");
   if (!new RegExp(`^\\d{${CODE_DIGITS}}$`).test(code)) {
     throw badRequest(`Enter the ${CODE_DIGITS}-digit code from the email.`, "code_wrong");
+  }
+  const review = config.reviewSignIn;
+  if (review?.email === email) {
+    // This code never changes, so limit the tries from everywhere together.
+    rateLimit("review", 30, 60 * 60_000, now.getTime());
+    if (timingSafeEqual(Buffer.from(code), Buffer.from(review.code))) return;
+    throw badRequest("That code isn't right. Check the email and try again.", "code_wrong");
   }
   // Counting the try first means parallel guesses can't get past the limit.
   const [row] = await db.query<{ code_hash: string; attempts: number }>(

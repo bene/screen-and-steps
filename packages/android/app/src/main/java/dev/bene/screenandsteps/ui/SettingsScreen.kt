@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -71,6 +72,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -135,6 +137,7 @@ private fun TopBar(title: String, onBack: () -> Unit, action: @Composable () -> 
 private fun SettingsList(model: AppModel, overlays: Overlays, onClose: () -> Unit, onEditProfile: () -> Unit) {
     val c = AppTheme.colors
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val connectHealth = rememberConnectHealth(model)
     val requestScreenTime = rememberRequestScreenTime(model)
     var confirm by remember { mutableStateOf<Confirm?>(null) }
@@ -208,6 +211,8 @@ private fun SettingsList(model: AppModel, overlays: Overlays, onClose: () -> Uni
             }
 
             Group(footer = versionLine()) {
+                SettingRow(Icons.Outlined.PrivacyTip, c.ink, "Privacy policy", onClick = { runCatching { uriHandler.openUri(Api.privacyUrl) } })
+                Hairline(inset = 60.dp)
                 SettingRow(Icons.AutoMirrored.Filled.Logout, c.ink, "Sign out", onClick = { confirm = Confirm.SignOut })
                 Hairline(inset = 60.dp)
                 SettingRow(Icons.Filled.DeleteOutline, c.down, "Delete account", titleColor = c.down, onClick = { confirm = Confirm.Delete })
@@ -244,7 +249,7 @@ private fun SettingsList(model: AppModel, overlays: Overlays, onClose: () -> Uni
 
 private enum class Confirm(val title: String, val message: String, val action: String, val destructive: Boolean) {
     NewCode("Get a new friend code?", "Links and codes you've shared stop working. Your friends stay.", "New code", false),
-    SignOut("Sign out?", "Sign in with Google again to pick up where you left off.", "Sign out", true),
+    SignOut("Sign out?", "Sign in the same way again to pick up where you left off.", "Sign out", true),
     Delete(
         "Delete your account?",
         "Your scores, history and friendships are deleted from the server for good. Friends won't see you anymore.",

@@ -62,11 +62,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.bene.screenandsteps.BuildConfig
+import dev.bene.screenandsteps.core.Api
 import dev.bene.screenandsteps.core.ApiError
 import dev.bene.screenandsteps.core.AuthResponse
 import dev.bene.screenandsteps.core.Fmt
@@ -183,7 +190,7 @@ private fun WelcomeStep(model: AppModel) {
         "Steps earn points, screen time costs them. Race your friends every day, and lead them all week to wear the crown.",
         art = { PodiumArt() },
     ) {
-        if (model.canSignInWithGoogle || !BuildConfig.DEBUG) {
+        if (model.canSignInWithGoogle) {
             GoogleButton(model.signingIn) { activity?.let(model::signInWithGoogle) }
         }
         SunkenButton("Continue with email", { showEmail = true }, icon = Icons.Filled.Email, enabled = !model.signingIn)
@@ -191,7 +198,12 @@ private fun WelcomeStep(model: AppModel) {
             QuietButton("Developer sign-in", model::developerSignIn, Modifier.fillMaxWidth())
         }
         Text(
-            "We store your name, avatar, friends and daily totals. Nothing about which apps you use.",
+            buildAnnotatedString {
+                append("We store your name, avatar, friends and daily totals. Nothing about which apps you use. ")
+                withLink(LinkAnnotation.Url(Api.privacyUrl, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
+                    append("Privacy policy")
+                }
+            },
             style = Type.caption,
             color = c.inkFaint,
             textAlign = TextAlign.Center,

@@ -206,15 +206,26 @@ fun PageHeader(title: String, subtitle: String, modifier: Modifier = Modifier) {
 @Composable
 fun rememberConnectHealth(model: AppModel, after: () -> Unit = {}): () -> Unit {
     val context = LocalContext.current
+    var disclosing by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         model.onHealthResult()
         after()
+    }
+    if (disclosing) {
+        DisclosureDialog(
+            Disclosure.Steps,
+            onAgree = {
+                disclosing = false
+                launcher.launch(model.healthPermissions())
+            },
+            onDecline = { disclosing = false },
+        )
     }
     return {
         when (model.health) {
             HealthSteps.Status.NeedsInstall -> runCatching { context.startActivity(HealthSteps.installIntent()) }
                 .onFailure { model.alert = "Install Health Connect from Google Play, then come back." }
-            HealthSteps.Status.NotGranted -> launcher.launch(model.healthPermissions())
+            HealthSteps.Status.NotGranted -> disclosing = true
             HealthSteps.Status.Unavailable -> {
                 model.alert = "Health Connect isn't available on this phone, so steps can't be counted."
                 after()
@@ -228,5 +239,50 @@ fun rememberConnectHealth(model: AppModel, after: () -> Unit = {}): () -> Unit {
 @Composable
 fun rememberRequestScreenTime(model: AppModel): () -> Unit {
     val activity = LocalActivity.current
-    return { activity?.let(model::requestScreenTime) }
+    var disclosing by remember { mutableStateOf(false) }
+    if (disclosing) {
+        DisclosureDialog(
+            Disclosure.ScreenTime,
+            onAgree = {
+                disclosing = false
+                activity?.let(model::requestScreenTime)
+            },
+            onDecline = { disclosing = false },
+        )
+    }
+    return { if (model.screenTimeAccess) activity?.let(model::requestScreenTime) else disclosing = true }
+}
+
+/**
+ * What is collected, why, who sees it and that it goes on in the background. Google Play requires
+ * this before each permission, agreed to with a tap; dismissing the dialog is not agreeing.
+ */
+private enum class Disclosure(val title: String, val message: String) {
+    Steps(
+        "Share your steps?",
+        "Screen & Steps collects your daily step count from Health Connect to work out your score and rank you among your friends, " +
+            "even when the app is closed or not in use.\n\n" +
+            "Your daily totals are sent to our server, and the friends you add can see them. They are never used for ads or sold.",
+    ),
+    ScreenTime(
+        "Share your screen time?",
+        "Screen & Steps collects app usage data, the time you spend in apps, to work out your score and rank you among your friends, " +
+            "even when the app is closed or not in use.\n\n" +
+            "Your minutes per day are sent to our server, and the friends you add can see them. Which apps you use stays on this phone. " +
+            "The data is never used for ads or sold.\n\n" +
+            "If you agree, turn on usage access for Screen & Steps on the next screen.",
+    ),
+}
+
+@Composable
+private fun DisclosureDialog(disclosure: Disclosure, onAgree: () -> Unit, onDecline: () -> Unit) {
+    val c = AppTheme.colors
+    AlertDialog(
+        onDismissRequest = onDecline,
+        containerColor = c.surface,
+        title = { Text(disclosure.title, style = Type.headline, color = c.ink) },
+        text = { Text(disclosure.message, style = Type.body, color = c.inkSoft, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onAgree) { Text("Agree", style = Type.bodyStrong, color = c.ink) } },
+        dismissButton = { TextButton(onDecline) { Text("Not now", color = c.ink) } },
+    )
 }

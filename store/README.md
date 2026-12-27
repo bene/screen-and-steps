@@ -5,6 +5,9 @@
 | `screenshots/app-store/01…06` | 1320 × 2868 | App Store Connect, iPhone 6.9" (it scales them down for smaller iPhones) |
 | `screenshots/google-play/01…06` | 1440 × 2560 | Play Console, phone screenshots (9:16) |
 | `screenshots/google-play/feature-graphic.png` | 1024 × 500 | Play Console, feature graphic |
+| `screenshots/google-play/icon.png` | 512 × 512 | Play Console, app icon. Made from the launcher icon's vector drawables. |
+
+The Google Play listing text and everything else Play Console asks for is in [google-play.md](google-play.md).
 
 All are opaque PNGs (no alpha channel, which App Store Connect rejects).
 
@@ -14,7 +17,7 @@ Each frame is a real capture of the app from `captures/`, composed by `src/scree
 
 ```sh
 node store/src/render.mjs            # everything
-node store/src/render.mjs ios 2      # one frame: platform (ios, android, feature) and panel index
+node store/src/render.mjs ios 2      # one frame: platform (ios, android, feature, icon) and panel index
 ```
 
 Needs Google Chrome and ImageMagick (`magick`).

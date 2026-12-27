@@ -7,6 +7,9 @@ plugins {
 /** The "Web application" OAuth client ID from Google Cloud, for Sign in with Google. See the README. */
 val googleServerClientId = providers.gradleProperty("screenandsteps.googleServerClientId").orElse("").get()
 
+/** The upload key for Google Play, from ~/.gradle/gradle.properties. Unset, release builds are unsigned. See store/google-play.md. */
+val uploadStoreFile = providers.gradleProperty("screenandsteps.upload.storeFile").orNull
+
 android {
     namespace = "dev.bene.screenandsteps"
     compileSdk {
@@ -28,8 +31,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (uploadStoreFile != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = providers.gradleProperty("screenandsteps.upload.storePassword").get()
+                keyAlias = providers.gradleProperty("screenandsteps.upload.keyAlias").orElse("upload").get()
+                keyPassword = providers.gradleProperty("screenandsteps.upload.keyPassword").orNull ?: storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             // R8 shrinks the app and its libraries; app/src/main/keepRules covers what is
             // created by class name.
             optimization {

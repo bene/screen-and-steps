@@ -175,6 +175,9 @@ object Api {
         prefs.edit { if (url.isNullOrBlank()) remove(OVERRIDE) else putString(OVERRIDE, url) }
     }
 
+    /** The privacy policy, which Google Play wants linked in the app too. */
+    val privacyUrl: String get() = baseUrl.trimEnd('/') + "/privacy"
+
     fun inviteUrl(code: String): String = baseUrl.trimEnd('/') + "/add/" + code
 
     val signedIn: ApiClient? get() = SessionStore.token?.let { ApiClient(token = it) }

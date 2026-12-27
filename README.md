@@ -93,6 +93,9 @@ Both use the same SQL and migrations (applied at startup, under an advisory lock
 | `ANDROID_CERT_SHA256` | unset | SHA-256 fingerprints (`AB:CD:…`) of the certificates the Android app is signed with, comma-separated. Unset, invite links open the browser page instead of the app. |
 | `SMTP_URL` | unset | Where sign-in codes are emailed from, as a URL: `smtps://user:password@host:465`, or `smtp://…:587` for STARTTLS. URL-encode the password if it has `@`, `:` or `/` in it. Unset turns email sign-in off. |
 | `MAIL_FROM` | `Screen & Steps <signin@screenandsteps.bene.dev>` | The sender, on a domain your SMTP provider may send for. |
+| `PUBLISHER_NAME` | unset | Who runs the service, named on the privacy policy. |
+| `CONTACT_EMAIL` | unset | Where privacy questions and deletion requests go. Unset, the pages point to the contact on the store listing. |
+| `REVIEW_SIGN_IN` | unset | A sign-in for app reviewers, who can't receive emailed codes: `address:123456`. That address always signs in with that code, so give it to nobody else. |
 | `ALLOW_DEV_LOGIN` | `false` | `true` enables `POST /api/auth/dev` (accounts without Apple, Google or email), and without `SMTP_URL` writes email codes to the log. **Never in production.** |
 
 ### API
@@ -114,6 +117,7 @@ All routes except auth take `Authorization: Bearer <token>`. Errors are JSON wit
 | `POST /api/friends` | `{code}`: adds each other, instantly |
 | `DELETE /api/friends/:id` | |
 | `GET /add/:code` | Invite page (opens the app, or the App Store or Google Play) |
+| `GET /privacy`, `GET /delete-account` | The privacy policy, and how to delete an account without the app. Both stores need them. |
 | `GET /api/health` | For health checks |
 
 ### Sign in with email
@@ -236,7 +240,7 @@ In a Google Cloud project, under *APIs & Services → Credentials*:
    - the server, as `GOOGLE_CLIENT_IDS`.
 2. Create an OAuth client of type **Android** with package `dev.bene.screenandsteps` and the SHA-1 of each signing certificate: your debug key, your upload key, and (with Play App Signing) the app signing key from Play Console's *App integrity* page. Without it, Google refuses the sign-in.
 
-Without the property, debug builds offer only *Developer sign-in*, and in release builds the Google button says sign-in isn't set up.
+Without the property, the Google button is hidden, and the app offers only email (and, in debug builds, *Developer sign-in*).
 
 For invite links to open the app directly, set `ANDROID_CERT_SHA256` on the server to the SHA-256 of the same certificates (`keytool -list -v -keystore …`, or Play Console's App integrity page).
 
@@ -246,10 +250,11 @@ For invite links to open the app directly, set `ANDROID_CERT_SHA256` on the serv
 2. **Screen time** comes from usage access (`PACKAGE_USAGE_STATS`), which the user turns on in Settings. The app adds up the time apps spent in the foreground, like Digital Wellbeing; the home screen doesn't count. The user can count every app or only the ones they pick. Unlike on iOS, the minutes are exact. Which apps were used stays on the phone; only the day's minutes are uploaded.
 3. The app, the widgets and a WorkManager job (every 15 minutes or so, as Android allows) upload the last days and get the board back. The board is cached on the phone, so the widgets work offline and roll over at midnight.
 
-Before publishing on Google Play:
+Before each permission, the app shows what it collects, who sees it, and that it goes on in the background, and asks for agreement (`Disclosure` in [Root.kt](packages/android/app/src/main/java/dev/bene/screenandsteps/ui/Root.kt)). Google Play requires that; keep it if you change the flow. Health Connect links to `PrivacyActivity` from its permission screens.
 
-- Fill in Play Console's **Health apps** declaration (under *App content*) for reading steps, in the foreground and the background. Health Connect links to the app's privacy page (`PrivacyActivity`) from its permission screens.
-- Usage access is a special permission with no system dialog. The onboarding explains what's read and why before it sends the user to Settings; keep that explanation if you change the flow.
+### Releasing
+
+[store/google-play.md](store/google-play.md) has the whole path to Google Play: signing, the listing text, and the answers for Play Console.
 
 ### Debug launch extras
 

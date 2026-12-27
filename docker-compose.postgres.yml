@@ -19,6 +19,10 @@ services:
       # Sign in with email: smtps://user:password@smtp.example.com:465
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # Named on /privacy and /delete-account, and the fixed sign-in for app reviewers.
+      PUBLISHER_NAME: ${PUBLISHER_NAME:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      REVIEW_SIGN_IN: ${REVIEW_SIGN_IN:-}
     depends_on:
       postgres:
         condition: service_healthy
